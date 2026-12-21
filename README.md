@@ -37,6 +37,16 @@ Usulan target: pengguna mengenali konflik dalam ≤3 detik tanpa catatan manual.
 ## Prototype dan wireframe
 [Buka prototype interaktif lima layar](https://rizkywahyu253.github.io/krs-cerdas-prd-ux-skill/): Beranda → Informasi KRS → Pilih kelas → Tinjau jadwal → Hasil simulasi. Navigasi, pencarian/filter, pemilihan kelas, pesan bentrok, tinjauan jadwal, dan hasil simulasi bekerja dalam satu alur. Data kelas adalah contoh dan tidak mengirim KRS ke sistem kampus. Wireframe tersedia di folder [`wireframes`](wireframes/).
 
+## Membandingkan dua versi
+
+Setelah menjalankan aplikasi, tambahkan `#/awal` (Worksheet 12) atau `#/perbaikan` ke URL dasar. Gunakan **Prototype Awal** dan **Prototype Perbaikan** di bilah atas untuk membandingkan layar yang sama. Pilihan kelas dan filter bertahan saat berganti versi. Muat ulang untuk mengosongkan pilihan.
+
+1. Di **Pilih kelas**, pilih IF301-A. Pada versi perbaikan, IF302-A menampilkan “Tidak dapat dipilih” beserta alasan bentrok dengan IF301-A di dekat tombol.
+2. Periksa batas 24 SKS dan sisa 21 SKS di atas daftar. Hapus IF301-A untuk mengembalikan sisa ke 24 SKS dan membuka kembali IF302-A.
+3. Pilih satu kelas, tinjau jadwal, lalu selesaikan simulasi. Judul hasil versi perbaikan berbunyi “Simulasi selesai — KRS belum dikirim”.
+
+Iterasi Worksheet 13–14 berangkat dari simulasi U1–U5. Perubahan ini merupakan hipotesis desain yang masih perlu diuji dengan pengguna nyata. Kedua versi memakai data contoh dan tidak mengirim KRS ke sistem kampus.
+
 ## UX Skill
 Panduan rinci untuk alur, interaksi, aksesibilitas, evidence, dan checklist review ada di [`ux-skill/SKILL.md`](ux-skill/SKILL.md).
 

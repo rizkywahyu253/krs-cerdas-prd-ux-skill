@@ -1,4 +1,5 @@
 import './style.css';
+import './comparison.css';
 
 const courseData = [
   { id: 'IF301-A', name: 'Interaksi Manusia dan Komputer', track: 'RPL', day: 'Senin', start: 8, end: 10, room: 'GKB IV · 3.4', lecturer: 'Dwi Cahyono, S.Kom., M.Sc.', seats: 8, tint: 'mint' },
@@ -11,9 +12,21 @@ const courseData = [
 ];
 const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
 const labels = ['Beranda', 'Informasi KRS', 'Pilih kelas', 'Tinjau jadwal', 'Hasil simulasi'];
-const hashToScreen = { '#beranda': 0, '#informasi': 1, '#pilih-kelas': 2, '#tinjau-jadwal': 3, '#hasil': 4 };
-const screenToHash = ['#beranda', '#informasi', '#pilih-kelas', '#tinjau-jadwal', '#hasil'];
-const state = { screen: hashToScreen[location.hash] ?? 0, selected: new Set(), track: 'Semua', query: '', toast: '' };
+const creditLimit = 24;
+const routes = ['beranda', 'informasi', 'pilih-kelas', 'tinjau-jadwal', 'hasil'];
+
+function readRoute() {
+  // Tautan lama seperti #pilih-kelas tetap membuka versi awal.
+  const [version, page] = location.hash.slice(2).split('/');
+  const screen = routes.indexOf(location.hash.startsWith('#/') ? page : location.hash.slice(1));
+  return { improved: version === 'perbaikan', screen: Math.max(0, screen) };
+}
+
+function route(improved, screen) {
+  return '#/' + (improved ? 'perbaikan' : 'awal') + (screen ? '/' + routes[screen] : '');
+}
+
+const state = { ...readRoute(), selected: new Set(), track: 'Semua', query: '', toast: '' };
 
 const selectedCourses = () => [...state.selected].map(id => courseData.find(course => course.id === id)).filter(Boolean);
 const overlaps = (a, b) => a.id !== b.id && a.day === b.day && a.start < b.end && b.start < a.end;
@@ -26,8 +39,15 @@ function navButton(index, icon) {
   return `<button class="nav-item ${active ? 'active' : ''}" data-screen="${index}" aria-label="${labels[index]}" ${active ? 'aria-current="page"' : ''}><span class="nav-icon">${icon}</span><span>${labels[index]}</span>${active ? '<span class="nav-dot"></span>' : ''}</button>`;
 }
 
+function versionNav() {
+  return `<nav class="versions" aria-label="Versi prototype">
+    ${[false, true].map(improved => `<a href="${route(improved, state.screen)}"
+      ${improved === state.improved ? 'aria-current="true"' : ''}>Prototype ${improved ? 'Perbaikan' : 'Awal'}</a>`).join('')}
+  </nav>`;
+}
+
 function header() {
-  return `<header class="topbar"><div class="crumb">Akademik <span>/</span> <b>${labels[state.screen]}</b></div><div class="top-actions"><span class="term">SEMESTER GANJIL 2026/2027</span><div class="avatar">M</div></div></header>`;
+  return `<header class="topbar"><div class="crumb">Akademik <span>/</span> <b>${labels[state.screen]}</b></div>${versionNav()}<div class="top-actions"><span class="term">SEMESTER GANJIL 2026/2027</span><div class="avatar">M</div></div></header>`;
 }
 
 function progress() {
@@ -57,7 +77,13 @@ function courseCard(course) {
   const clashes = conflictsFor(course);
   const chosen = state.selected.has(course.id);
   const blocked = clashes.length > 0;
-  return `<article class="course-card ${chosen ? 'chosen' : ''} ${blocked ? 'blocked' : ''}"><div class="course-accent ${course.tint}"></div><div class="course-content"><div class="course-title-row"><div><div class="course-code">${course.id} <span>·</span> 3 SKS</div><h3>${course.name}</h3></div><span class="track-tag">${course.track}</span></div><div class="meta-row"><span>◷ &nbsp;${course.day}, ${clock(course.start)}–${clock(course.end)}</span><span>⌖ &nbsp;${course.room}</span></div><div class="meta-row lower"><span>♙ &nbsp;${course.lecturer}</span><span class="seat ${course.seats <= 3 ? 'low' : ''}"><i></i>${course.seats} kursi tersisa</span></div>${blocked ? `<div id="conflict-${course.id}" class="conflict-note" role="status"><span>!</span> Bentrok dengan <b>${clashes.map(item => item.id).join(', ')}</b> yang sudah dipilih.</div>` : ''}</div><button class="select-btn ${chosen ? 'added' : ''}" data-select="${course.id}" ${blocked ? 'disabled aria-describedby="conflict-${course.id}"' : ''}>${chosen ? '✓ Dipilih' : blocked ? 'Bentrok' : '+ Pilih'}</button></article>`;
+  const blockedLabel = state.improved ? 'Tidak dapat dipilih' : 'Bentrok';
+  const reason = blocked ? `<div id="conflict-${course.id}" class="conflict-note" role="status"><span>!</span> Bentrok dengan <b>${clashes.map(item => item.id).join(', ')}</b> yang sudah dipilih.</div>` : '';
+  const button = `<button class="select-btn ${chosen ? 'added' : ''}" data-select="${course.id}" ${blocked ? `disabled aria-describedby="conflict-${course.id}"` : ''}>${chosen ? '✓ Dipilih' : blocked ? blockedLabel : '+ Pilih'}</button>`;
+  const action = state.improved && blocked
+    ? `<div class="blocked-action">${reason}${button}</div>`
+    : button;
+  return `<article class="course-card ${chosen ? 'chosen' : ''} ${blocked ? 'blocked' : ''}"><div class="course-accent ${course.tint}"></div><div class="course-content"><div class="course-title-row"><div><div class="course-code">${course.id} <span>·</span> 3 SKS</div><h3>${course.name}</h3></div><span class="track-tag">${course.track}</span></div><div class="meta-row"><span>◷ &nbsp;${course.day}, ${clock(course.start)}–${clock(course.end)}</span><span>⌖ &nbsp;${course.room}</span></div><div class="meta-row lower"><span>♙ &nbsp;${course.lecturer}</span><span class="seat ${course.seats <= 3 ? 'low' : ''}"><i></i>${course.seats} kursi tersisa</span></div>${state.improved ? '' : reason}</div>${action}</article>`;
 }
 
 function screenSelect() {
@@ -65,7 +91,8 @@ function screenSelect() {
   const picks = selectedCourses();
   const creditCount = picks.length * 3;
   return `${progress()}<div class="page-title"><div><div class="eyebrow">LANGKAH 2 DARI 4</div><h1>Pilih kelas</h1><p class="lead">Jadwal yang bertabrakan akan terdeteksi saat kamu memilih.</p></div><span class="step-badge">${creditCount} / 24 SKS</span></div>
-    <div class="select-layout"><section class="course-panel"><div class="panel-heading"><div><h2>Mata kuliah tersedia</h2><p>${visible.length} pilihan kelas · 3 SKS per mata kuliah</p></div><span class="sample-tag">DATA CONTOH</span></div><label class="search"><span>⌕</span><input id="course-search" placeholder="Cari nama atau kode mata kuliah" value="${state.query}"/><button type="button" class="clear-search" aria-label="Hapus pencarian" data-clear-search>×</button></label><div class="filters">${['Semua', 'RPL', 'Data Science'].map(track => `<button class="filter ${state.track === track ? 'selected' : ''}" data-track="${track}">${track}</button>`).join('')}</div><div class="result-count">DAFTAR KELAS <b>${visible.length}</b></div><div class="course-list">${visible.map(courseCard).join('') || '<div class="empty">Tidak ditemukan kelas. Coba kata kunci lain.</div>'}</div></section>
+    <div class="select-layout"><section class="course-panel"><div class="panel-heading"><div><h2>Mata kuliah tersedia</h2><p>${visible.length} pilihan kelas · 3 SKS per mata kuliah</p></div><span class="sample-tag">DATA CONTOH</span></div><label class="search"><span>⌕</span><input id="course-search" placeholder="Cari nama atau kode mata kuliah" value="${state.query}"/><button type="button" class="clear-search" aria-label="Hapus pencarian" data-clear-search>×</button></label><div class="filters">${['Semua', 'RPL', 'Data Science'].map(track => `<button class="filter ${state.track === track ? 'selected' : ''}" data-track="${track}">${track}</button>`).join('')}</div>${state.improved ? `<div class="credit-balance" role="status"><span>Batas ${creditLimit} SKS</span><strong>Sisa ${creditLimit - creditCount} SKS</strong></div>` : ''}
+    <div class="result-count">DAFTAR KELAS <b>${visible.length}</b></div><div class="course-list">${visible.map(courseCard).join('') || '<div class="empty">Tidak ditemukan kelas. Coba kata kunci lain.</div>'}</div></section>
     <aside class="selection-summary"><div class="section-kicker">RINGKASAN PILIHAN</div><h2>Jadwal pilihan</h2><div class="summary-total"><span>Jumlah kelas</span><b>${picks.length}<small> kelas</small></b><span>Total SKS</span><b>${creditCount}<small> SKS</small></b></div>${picks.length ? `<div class="selected-list">${picks.map(course => `<div class="selected-item ${course.tint}"><div><b>${course.name}</b><small>${course.id} · ${course.day}, ${clock(course.start)}–${clock(course.end)}</small></div><button data-remove="${course.id}" aria-label="Hapus ${course.name}">×</button></div>`).join('')}</div><div class="safe-status"><span>✓</span><div><b>Belum ada jadwal bentrok</b><small>Pilihan diperiksa otomatis</small></div></div>` : '<div class="empty-summary"><span>▦</span><b>Belum ada kelas dipilih</b><p>Kelas yang kamu pilih akan muncul di sini.</p></div>'}<button class="primary full" data-goto="3" ${picks.length ? '' : 'disabled'}>Tinjau jadwal <span>→</span></button></aside></div>
     <div class="step-actions"><button class="secondary" data-goto="1">← Kembali</button><span class="helper-text">${picks.length ? 'Kelas sudah dipilih. Tinjau jadwal untuk melanjutkan.' : 'Pilih setidaknya satu kelas untuk melanjutkan.'}</span></div>`;
 }
@@ -82,7 +109,9 @@ function screenReview() {
 function screenResult() {
   const picks = selectedCourses();
   const creditCount = picks.length * 3;
-  return `<div class="result-screen"><div class="success-mark">✓</div><div class="eyebrow">SIMULASI SELESAI</div><h1>Jadwalmu sudah<br><span>siap ditinjau.</span></h1><p class="lead">Kamu berhasil menyusun pilihan kelas tanpa jadwal yang bertabrakan.</p><div class="result-card"><div><span>MATA KULIAH</span><b>${picks.length} kelas</b></div><div><span>TOTAL BEBAN</span><b>${creditCount} SKS</b></div><div><span>STATUS</span><b class="success-text">✓ Tidak bentrok</b></div></div><div class="result-disclaimer">Ini hanya hasil simulasi dengan data contoh. KRS resmi tetap perlu diproses melalui portal kampus.</div><button class="primary" data-goto="0">Kembali ke beranda <span>→</span></button><button class="text-button" data-goto="3">Lihat ringkasan jadwal</button></div>`;
+  return `<div class="result-screen"><div class="success-mark">✓</div>${state.improved
+    ? '<h1>Simulasi selesai — <span>KRS belum dikirim</span></h1>'
+    : '<div class="eyebrow">SIMULASI SELESAI</div><h1>Jadwalmu sudah<br><span>siap ditinjau.</span></h1>'}<p class="lead">Kamu berhasil menyusun pilihan kelas tanpa jadwal yang bertabrakan.</p><div class="result-card"><div><span>MATA KULIAH</span><b>${picks.length} kelas</b></div><div><span>TOTAL BEBAN</span><b>${creditCount} SKS</b></div><div><span>STATUS</span><b class="success-text">✓ Tidak bentrok</b></div></div><div class="result-disclaimer">Ini hanya hasil simulasi dengan data contoh. KRS resmi tetap perlu diproses melalui portal kampus.</div><button class="primary" data-goto="0">Kembali ke beranda <span>→</span></button><button class="text-button" data-goto="3">Lihat ringkasan jadwal</button></div>`;
 }
 
 const screens = [screenHome, screenInfo, screenSelect, screenReview, screenResult];
@@ -100,7 +129,7 @@ function go(index) {
     return;
   }
   state.screen = index;
-  history.replaceState(null, '', screenToHash[index]);
+  history.replaceState(null, '', route(state.improved, index));
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -130,5 +159,8 @@ function bindEvents() {
   document.querySelector('[data-action="help"]')?.addEventListener('click', () => { state.toast = 'Pusat bantuan belum terhubung pada prototype.'; render(); setTimeout(() => { state.toast = ''; render(); }, 2500); });
 }
 
-window.addEventListener('hashchange', () => { if (hashToScreen[location.hash] !== undefined && hashToScreen[location.hash] !== state.screen) { state.screen = hashToScreen[location.hash]; render(); } });
+window.addEventListener('hashchange', () => {
+  Object.assign(state, readRoute());
+  render();
+});
 render();
