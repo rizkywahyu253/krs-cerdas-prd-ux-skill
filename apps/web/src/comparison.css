@@ -1,0 +1,62 @@
+.versions {
+  display: flex;
+  background: #f1f5f2;
+  border-radius: 10px;
+  padding: 3px;
+}
+.versions a {
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  color: #325443;
+  border-radius: 8px;
+}
+.versions a[aria-current] {
+  background: #24583f;
+  color: white;
+}
+.credit-balance {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #edf6f0;
+  color: #24583f;
+  font-size: 13px;
+}
+.blocked-action {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  background: #fcf3f2;
+  border-radius: 6px;
+  padding: 6px;
+}
+.blocked-action .conflict-note,
+.blocked-action .select-btn:disabled {
+  margin: 0;
+  font-size: 12px;
+  color: #862d2d;
+}
+.blocked-action .select-btn:disabled {
+  border-color: #daa6a6;
+  font-weight: 700;
+}
+@media (max-width: 1080px) {
+  .topbar {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 10px;
+    row-gap: 10px;
+  }
+  .versions {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: center;
+  }
+}
